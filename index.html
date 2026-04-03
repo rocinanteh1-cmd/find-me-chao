@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Find Me Chao</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-backend.js"></script>
+<style>
+:root {
+  --green: #008751; --green-dark: #006640; --green-faint: #e8f5ee;
+  --white: #fff; --off-white: #f7f9f7; --text: #0d1f14;
+  --muted: #6b7c72; --border: #e0ebe4;
+  --shadow: 0 2px 16px rgba(0,135,81,0.08);
+  --r: 16px; --rs: 10px;
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+body { font-family:'Poppins',sans-serif; background:var(--off-white); color:var(--text); min-height:100vh; max-width:430px; margin:0 auto; overflow-x:hidden; }
+svg { display:inline-block; vertical-align:middle; flex-shrink:0; }
+
+.screen { display:none; min-height:100vh; flex-direction:column; }
+.screen.active { display:flex; }
+
+/* SPLASH */
+#splash { background:var(--green); align-items:center; justify-content:center; flex-direction:column; gap:12px; }
+.splash-icon-wrap { width:80px; height:80px; background:rgba(255,255,255,0.15); border-radius:24px; display:flex; align-items:center; justify-content:center; margin-bottom:8px; }
+.splash-logo { font-weight:800; font-size:32px; color:#fff; letter-spacing:-1px; }
+.splash-logo span { color:rgba(255,255,255,0.5); }
+.splash-tagline { font-size:13px; color:rgba(255,255,255,0.7); font-weight:300; display:flex; align-items:center; gap:6px; }
+.splash-dot { width:8px; height:8px; background:#fff; border-radius:50%; margin-top:32px; animation:pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.8)} }
+
+/* AUTH */
+#login, #register { background:var(--white); }
+.auth-header { background:var(--green); padding:56px 28px 36px; }
+.auth-logo-small { font-weight:700; font-size:13px; color:rgba(255,255,255,0.6); margin-bottom:20px; display:flex; align-items:center; gap:6px; }
+.auth-header h1 { font-size:26px; font-weight:700; color:#fff; }
+.auth-header p { color:rgba(255,255,255,0.7); font-size:13px; margin-top:6px; font-weight:300; }
+.auth-body { padding:32px 28px; flex:1; overflow-y:auto; }
+.field { margin-bottom:20px; }
+.field label { font-size:10px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.9px; display:block; margin-bottom:8px; }
+.field input, .field select, .field textarea { width:100%; padding:13px 16px; border:1.5px solid var(--border); border-radius:var(--rs); font-family:'Poppins',sans-serif; font-size:14px; color:var(--text); background:var(--off-white); outline:none; transition:border-color 0.2s; }
+.field input:focus, .field select:focus, .field textarea:focus { border-color:var(--green); background:#fff; }
+.field textarea { resize:none; height:80px; }
+.iw { position:relative; }
+.iw input { padding-left:44px; }
+.iw .ii { position:absolute; left:14px; top:50%; transform:translateY(-50%); display:flex; }
+.avatar-upload { display:flex; align-items:center; gap:16px; padding:14px 16px; border:1.5px dashed var(--border); border-radius:var(--rs); background:var(--off-white); cursor:pointer; }
+.avatar-circle { width:48px; height:48px; border-radius:50%; background:var(--green-faint); display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0; }
+.avatar-circle img { width:100%; height:100%; object-fit:cover; }
+.avatar-upload-text { font-size:13px; color:var(--muted); }
+.avatar-upload-text strong { display:block; color:var(--green); font-size:12px; font-weight:600; }
+.btn-primary { width:100%; background:var(--green); color:#fff; border:none; border-radius:var(--rs); padding:15px; font-family:'Poppins',sans-serif; font-size:15px; font-weight:700; cursor:pointer; transition:background 0.2s,transform 0.1s; display:flex; align-items:center; justify-content:center; gap:8px; }
+.btn-primary:active { transform:scale(0.98); background:var(--green-dark); }
+.btn-primary:disabled { opacity:0.6; cursor:not-allowed; }
+.auth-switch { text-align:center; margin-top:24px; font-size:13px; color:var(--muted); }
+.auth-switch a { color:var(--green); font-weight:600; text-decoration:none; cursor:pointer; }
+
+/* HOME */
+#home { background:var(--off-white); }
+.top-bar { background:var(--white); padding:52px 20px 16px; border-bottom:1px solid var(--border); }
+.top-bar-inner { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.greeting { font-size:12px; color:var(--muted); }
+.greeting strong { display:block; font-size:18px; color:var(--text); font-weight:700; }
+.top-avatar { width:40px; height:40px; border-radius:50%; background:var(--green); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; color:#fff; cursor:pointer; overflow:hidden; flex-shrink:0; }
+.top-avatar img { width:100%; height:100%; object-fit:cover; }
+.search-wrap { position:relative; }
+.search-wrap input { width:100%; background:var(--off-white); border:1.5px solid var(--border); border-radius:50px; padding:11px 16px 11px 44px; font-family:'Poppins',sans-serif; font-size:13px; color:var(--text); outline:none; transition:border-color 0.2s; }
+.search-wrap input:focus { border-color:var(--green); }
+.search-icon-pos { position:absolute; left:14px; top:50%; transform:translateY(-50%); display:flex; }
+.filter-row { display:flex; gap:8px; padding:14px 20px; overflow-x:auto; background:var(--white); border-bottom:1px solid var(--border); scrollbar-width:none; }
+.filter-row::-webkit-scrollbar { display:none; }
+.chip { flex-shrink:0; padding:7px 13px; border-radius:50px; font-size:12px; font-weight:500; border:1.5px solid var(--border); background:#fff; color:var(--muted); cursor:pointer; white-space:nowrap; transition:all 0.15s; display:flex; align-items:center; gap:5px; font-family:'Poppins',sans-serif; }
+.chip.active { background:var(--green); color:#fff; border-color:var(--green); }
+.section-label { padding:18px 20px 10px; font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); font-weight:600; }
+.restaurant-list { padding:0 16px 100px; display:flex; flex-direction:column; gap:12px; }
+.rest-card { background:#fff; border-radius:var(--r); box-shadow:var(--shadow); overflow:hidden; cursor:pointer; transition:transform 0.15s; border:1px solid var(--border); }
+.rest-card:active { transform:scale(0.98); }
+.rest-img-placeholder { width:100%; height:150px; background:linear-gradient(135deg,var(--green-faint),#c8e6d0); display:flex; align-items:center; justify-content:center; position:relative; }
+.rest-img-placeholder img { width:100%; height:100%; object-fit:cover; position:absolute; top:0; left:0; }
+.price-badge { position:absolute; top:10px; left:10px; background:var(--green); color:#fff; font-size:11px; font-weight:700; padding:4px 10px; border-radius:50px; z-index:1; }
+.rest-body { padding:14px 16px 16px; }
+.rest-name { font-size:16px; font-weight:700; }
+.rest-location { font-size:12px; color:var(--muted); margin-top:4px; display:flex; align-items:center; gap:4px; }
+.rest-meta { display:flex; align-items:center; justify-content:space-between; margin-top:10px; }
+.stars-row { display:flex; align-items:center; gap:2px; }
+.rating-count { font-size:11px; color:var(--muted); margin-left:4px; font-weight:500; }
+.rest-tags { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+.tag { background:var(--green-faint); color:var(--green-dark); font-size:10px; font-weight:600; padding:3px 9px; border-radius:50px; }
+
+/* BOTTOM NAV */
+.bottom-nav { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:430px; background:#fff; border-top:1px solid var(--border); display:flex; padding:10px 0 20px; z-index:100; }
+.nav-item { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; padding:4px 0; color:var(--muted); font-size:10px; font-weight:500; transition:color 0.15s; }
+.nav-item.active { color:var(--green); }
+
+/* DETAIL */
+#detail { background:var(--white); overflow-y:auto; }
+.detail-img-wrap { width:100%; height:240px; background:linear-gradient(135deg,var(--green-faint),#c8e6d0); display:flex; align-items:center; justify-content:center; position:relative; flex-shrink:0; overflow:hidden; }
+.detail-img-wrap img { width:100%; height:100%; object-fit:cover; }
+.back-btn { position:absolute; top:52px; left:16px; width:38px; height:38px; background:#fff; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 2px 12px rgba(0,0,0,0.15); z-index:10; }
+.detail-body { padding:20px 20px 120px; }
+.detail-name { font-size:24px; font-weight:800; letter-spacing:-0.5px; line-height:1.15; }
+.detail-location-row { display:flex; align-items:center; gap:6px; color:var(--muted); font-size:13px; margin-top:6px; }
+.detail-meta-row { display:flex; margin-top:16px; padding:14px 0; border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
+.meta-item { flex:1; display:flex; flex-direction:column; gap:2px; padding:0 4px; border-right:1px solid var(--border); }
+.meta-item:last-child { border-right:none; }
+.meta-label { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:0.7px; font-weight:600; }
+.meta-val { font-size:16px; font-weight:700; }
+.meta-val.green { color:var(--green); }
+.section-title { font-size:14px; font-weight:700; margin:20px 0 12px; display:flex; align-items:center; gap:8px; }
+.directions-card { background:var(--green-faint); border-radius:var(--rs); padding:16px; border:1px solid #c3dfc9; }
+.directions-text { font-size:13px; line-height:1.7; }
+.maps-btn { display:flex; align-items:center; justify-content:center; gap:8px; margin-top:12px; background:var(--green); color:#fff; padding:12px 16px; border-radius:var(--rs); font-weight:600; font-size:13px; cursor:pointer; border:none; width:100%; font-family:'Poppins',sans-serif; }
+.reviews-list { display:flex; flex-direction:column; gap:14px; }
+.review-item { display:flex; gap:12px; padding-bottom:14px; border-bottom:1px solid var(--border); }
+.review-avatar { width:36px; height:36px; border-radius:50%; background:var(--green); color:#fff; font-weight:700; font-size:13px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.review-name { font-weight:600; font-size:13px; }
+.review-text { font-size:12px; color:var(--muted); line-height:1.5; margin-top:3px; }
+.rate-section { background:var(--off-white); border-radius:var(--r); padding:16px; margin-top:20px; border:1.5px dashed var(--border); }
+.rate-title { font-size:14px; font-weight:700; }
+.rate-subtitle { font-size:12px; color:var(--muted); margin-top:2px; }
+.star-picker { display:flex; gap:8px; margin:12px 0; }
+.star-pick { width:36px; height:36px; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:transform 0.1s; border-radius:8px; border:1.5px solid var(--border); background:#fff; }
+.star-pick.on { border-color:#f5a623; background:#fff8ec; transform:scale(1.1); }
+.rate-section textarea { width:100%; border:1.5px solid var(--border); border-radius:var(--rs); padding:12px; font-family:'Poppins',sans-serif; font-size:13px; resize:none; height:70px; background:#fff; margin-bottom:10px; outline:none; }
+.rate-section textarea:focus { border-color:var(--green); }
+.btn-submit { background:var(--green); color:#fff; border:none; border-radius:var(--rs); padding:12px 20px; font-family:'Poppins',sans-serif; font-size:13px; font-weight:700; cursor:pointer; width:100%; display:flex; align-items:center; justify-content:center; gap:6px; }
+
+/* ADD */
+#add-screen { background:var(--white); }
+.add-header { background:var(--green); padding:52px 20px 20px; }
+.add-header h2 { font-size:22px; font-weight:800; color:#fff; display:flex; align-items:center; gap:10px; }
+.add-header p { color:rgba(255,255,255,0.7); font-size:12px; margin-top:4px; padding-left:34px; }
+.add-body { padding:24px 20px 120px; overflow-y:auto; }
+.img-upload-box { width:100%; height:130px; border:2px dashed var(--border); border-radius:var(--r); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; cursor:pointer; background:var(--off-white); font-size:12px; color:var(--muted); margin-bottom:20px; }
+
+/* PROFILE */
+#profile-screen { background:var(--off-white); }
+.profile-header { background:var(--green); padding:52px 20px 28px; display:flex; flex-direction:column; align-items:center; gap:8px; }
+.profile-avatar-big { width:80px; height:80px; border-radius:50%; background:#fff; border:3px solid rgba(255,255,255,0.4); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:26px; color:var(--green); overflow:hidden; }
+.profile-avatar-big img { width:100%; height:100%; object-fit:cover; }
+.profile-name { font-size:20px; font-weight:700; color:#fff; }
+.profile-username { font-size:12px; color:rgba(255,255,255,0.7); }
+.profile-about { font-size:12px; color:rgba(255,255,255,0.8); text-align:center; max-width:280px; font-style:italic; }
+.profile-body { padding:20px 16px 100px; }
+.stats-row { display:flex; background:#fff; border-radius:var(--r); box-shadow:var(--shadow); margin-bottom:16px; overflow:hidden; border:1px solid var(--border); }
+.stat-item { flex:1; padding:16px; text-align:center; border-right:1px solid var(--border); }
+.stat-item:last-child { border-right:none; }
+.stat-val { font-size:22px; font-weight:800; color:var(--green); display:flex; align-items:center; justify-content:center; }
+.stat-label { font-size:10px; color:var(--muted); margin-top:2px; font-weight:500; }
+.profile-section-title { font-size:14px; font-weight:700; margin-bottom:10px; padding:0 4px; display:flex; align-items:center; gap:8px; }
+.profile-rest-list { display:flex; flex-direction:column; gap:10px; margin-bottom:20px; }
+.profile-rest-item { display:flex; align-items:center; gap:12px; background:#fff; border-radius:var(--rs); padding:12px; border:1px solid var(--border); cursor:pointer; }
+.profile-rest-icon { width:44px; height:44px; background:var(--green-faint); border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.profile-rest-info { flex:1; }
+.profile-rest-name { font-weight:600; font-size:13px; }
+.profile-rest-rating { font-size:11px; color:var(--muted); margin-top:2px; display:flex; align-items:center; gap:3px; }
+.btn-logout { width:100%; background:transparent; border:1.5px solid #fce4e4; border-radius:var(--rs); padding:14px; font-family:'Poppins',sans-serif; font-size:13px; font-weight:700; color:#c0392b; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; margin-top:8px; }
+.empty-state { text-align:center; padding:40px 20px; color:var(--muted); display:flex; flex-direction:column; align-items:center; gap:10px; }
+.empty-state p { font-size:13px; font-weight:500; }
+.loading-state { text-align:center; padding:40px 20px; color:var(--muted); font-size:13px; display:flex; flex-direction:column; align-items:center; gap:12px; }
+.spinner { width:28px; height:28px; border:3px solid var(--border); border-top-color:var(--green); border-radius:50%; animation:spin 0.7s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.toast { position:fixed; bottom:90px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--text); color:#fff; padding:11px 18px; border-radius:50px; font-size:12px; font-weight:500; opacity:0; transition:all 0.3s; z-index:999; white-space:nowrap; font-family:'Poppins',sans-serif; display:flex; align-items:center; gap:8px; max-width:90vw; }
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash" class="screen active">
+  <div class="splash-icon-wrap">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="2" x2="3" y2="22"/><path d="M7 2v4a4 4 0 0 1-4 4"/><line x1="7" y1="22" x2="7" y2="10"/><path d="M21 2v7a4 4 0 0 1-4 4v9"/></svg>
+  </div>
+  <div class="splash-logo">Find Me <span>Chao</span></div>
+  <div class="splash-tagline">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+    Eat well. Spend less.
+  </div>
+  <div class="splash-dot"></div>
+</div>
+
+<!-- LOGIN -->
+<div id="login" class="screen">
+  <div class="auth-header">
+    <div class="auth-logo-small">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="2" x2="3" y2="22"/><path d="M7 2v4a4 4 0 0 1-4 4"/><line x1="7" y1="22" x2="7" y2="10"/><path d="M21 2v7a4 4 0 0 1-4 4v9"/></svg>
+      Find Me Chao
+    </div>
+    <h1>Welcome back</h1>
+    <p>Sign in to find your next chao</p>
+  </div>
+  <div class="auth-body">
+    <div class="field">
+      <label>Email Address</label>
+      <div class="iw">
+        <span class="ii"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7c72" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></span>
+        <input type="email" id="login-email" placeholder="you@unilag.edu.ng">
+      </div>
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <div class="iw">
+        <span class="ii"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7c72" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+        <input type="password" id="login-pw" placeholder="••••••••">
+      </div>
+    </div>
+    <button class="btn-primary" id="login-btn" onclick="doLogin()">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+      Sign In
+    </button>
+    <div class="auth-switch">New to Find Me Chao? <a onclick="showScreen('register')">Create account</a></div>
+  </div>
+</div>
+
+<!-- REGISTER -->
+<div id="register" class="screen">
+  <div class="auth-header">
+    <div class="auth-logo-small">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="2" x2="3" y2="22"/><path d="M7 2v4a4 4 0 0 1-4 4"/><line x1="7" y1="22" x2="7" y2="10"/><path d="M21 2v7a4 4 0 0 1-4 4v9"/></svg>
+      Find Me Chao
+    </div>
+    <h1>Join the squad</h1>
+    <p>Create your student account</p>
+  </div>
+  <div class="auth-body">
+    <div class="field">
+      <label>Profile Photo</label>
+      <div class="avatar-upload" onclick="document.getElementById('reg-avatar-file').click()">
+        <div class="avatar-circle" id="reg-avatar-preview">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#008751" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </div>
+        <div class="avatar-upload-text"><strong>Upload photo</strong>Tap to choose from gallery</div>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b7c72" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left:auto"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      </div>
+      <input type="file" id="reg-avatar-file" accept="image/*" style="display:none" onchange="previewAvatar(this)">
+    </div>
+    <div class="field"><label>Full Name</label>
+      <div class="iw"><span class="ii"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7c72" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+      <input type="text" id="reg-name" placeholder="Ada Okafor"></div>
+    </div>
+    <div class="field"><label>Username</label>
+      <div class="iw"><span class="ii"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7c72" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/></svg></span>
+      <input type="text" id="reg-username" placeholder="ada_chao"></div>
+    </div>
+    <div class="field"><label>Email</label>
+      <div class="iw"><span class="ii"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7c72" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></span>
+      <input type="email" id="reg-email" placeholder="you@unilag.edu.ng"></div>
+    </div>
+    <div class="field"><label>Password</label>
+      <div class="iw"><span class="ii"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7c72" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+      <input type="password" id="reg-pw" placeholder="••••••••"></div>
+    </div>
+    <div class="field"><label>About Me</label>
+      <textarea id="reg-about" placeholder="Food lover, final year Computer Science…"></textarea>
+    </div>
+    <button class="btn-primary" id="register-btn" onclick="doRegister()">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+      Create Account
+    </button>
+    <div class="auth-switch">Already have an account? <a onclick="showScreen('login')">Sign in</a></div>
+  </div>
+</div>
+
+<!-- HOME -->
+<div id="home" class="screen">
+  <div class="top-bar">
+    <div class="top-bar-inner">
+      <div class="greeting">Good day,<strong id="home-greeting-name">there</strong></div>
+      <div class="top-avatar" id="home-avatar" onclick="showTab('profile')">?</div>
+    </div>
+    <div class="search-wrap">
+      <span class="search-icon-pos"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7c72" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+      <input type="search" id="search-input" placeholder="Search restaurants…" oninput="filterRestaurants()">
+    </div>
+  </div>
+  <div class="filter-row">
+    <div class="chip active" onclick="setFilter('all',this)">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg> All
+    </div>
+    <div class="chip" onclick="setFilter('cheap',this)">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg> Cheapest
+    </div>
+    <div class="chip" onclick="setFilter('top',this)">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> Top Rated
+    </div>
+    <div class="chip" onclick="setFilter('suya',this)">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg> Suya
+    </div>
+    <div class="chip" onclick="setFilter('rice',this)">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></svg> Rice
+    </div>
+    <div class="chip" onclick="setFilter('snacks',this)">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8.56 2.75c4.37 6.03 6.02 9.42 8.03 17.72m2.54-15.38c-3.72 4.35-8.94 5.66-16.88 5.85m19.5 1.9c-3.5-.93-6.63-.82-8.94 0-2.58.92-5.01 2.86-7.44 6.32"/></svg> Snacks
+    </div>
+    <div class="chip" onclick="setFilter('drinks',this)">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="12" y1="2" x2="12" y2="6"/><path d="M3 6h18l-2 13H5L3 6z"/></svg> Drinks
+    </div>
+  </div>
+  <div class="section-label" id="list-label">Cheapest near you</div>
+  <div class="restaurant-list" id="restaurant-list">
+    <div class="loading-state"><div class="spinner"></div>Loading restaurants…</div>
+  </div>
+  <div class="bottom-nav">
+    <div class="nav-item active" onclick="showTab('home')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Home
+    </div>
+    <div class="nav-item" onclick="showTab('add')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      Add
+    </div>
+    <div class="nav-item" onclick="showTab('profile')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      Profile
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL -->
+<div id="detail" class="screen">
+  <div class="detail-img-wrap" id="detail-img">
+    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#008751" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.25"><line x1="3" y1="2" x2="3" y2="22"/><path d="M7 2v4a4 4 0 0 1-4 4"/><line x1="7" y1="22" x2="7" y2="10"/><path d="M21 2v7a4 4 0 0 1-4 4v9"/></svg>
+    <div class="back-btn" onclick="goBack()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d1f14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+    </div>
+  </div>
+  <div class="detail-body" id="detail-body"></div>
+</div>
+
+<!-- ADD -->
+<div id="add-screen" class="screen">
+  <div class="add-header">
+    <h2>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      Add a Restaurant
+    </h2>
+    <p>Help fellow students find great chao</p>
+  </div>
+  <div class="add-body">
+    <div class="img-upload-box" onclick="document.getElementById('rest-img-file').click()">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#008751" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      <span>Tap to upload restaurant photo (optional)</span>
+      <input type="file" id="rest-img-file" accept="image/*" style="display:none" onchange="previewRestImg(this)">
+    </div>
+    <div id="rest-img-preview" style="display:none;margin-bottom:20px;"><img id="rest-img-prev-img" style="width:100%;height:140px;object-fit:cover;border-radius:12px;"></div>
+    <div class="field"><label>Restaurant Name</label>
+      <div class="iw"><span class="ii"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7c72" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
+      <input type="text" id="add-name" placeholder="Mama Titi's Kitchen"></div>
+    </div>
+    <div class="field"><label>Location / Area</label>
+      <div class="iw"><span class="ii"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7c72" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+      <input type="text" id="add-location" placeholder="Near Faculty of Science, Unilag"></div>
+    </div>
+    <div class="field"><label>Price Range</label>
+      <select id="add-price">
+        <option value="">Select price range</option>
+        <option value="₦200–400">₦200–400 (Very cheap)</option>
+        <option value="₦400–700">₦400–700 (Affordable)</option>
+        <option value="₦700–1,200">₦700–1,200 (Mid range)</option>
+        <option value="₦1,200+">₦1,200+ (Expensive)</option>
+      </select>
+    </div>
+    <div class="field"><label>Food Type / Tags</label>
+      <div class="iw"><span class="ii"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7c72" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></span>
+      <input type="text" id="add-tags" placeholder="Rice, Stew, Local, Snacks…"></div>
+    </div>
+    <div class="field"><label>Directions</label>
+      <textarea id="add-directions" placeholder="Enter the faculty gate, turn left at the big tree…"></textarea>
+    </div>
+    <div class="field"><label>Google Maps Link (optional)</label>
+      <div class="iw"><span class="ii"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7c72" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg></span>
+      <input type="url" id="add-maps" placeholder="https://maps.google.com/..."></div>
+    </div>
+    <button class="btn-primary" id="add-btn" onclick="submitRestaurant()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      Submit Restaurant
+    </button>
+  </div>
+  <div class="bottom-nav">
+    <div class="nav-item" onclick="showTab('home')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Home
+    </div>
+    <div class="nav-item active" onclick="showTab('add')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      Add
+    </div>
+    <div class="nav-item" onclick="showTab('profile')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      Profile
+    </div>
+  </div>
+</div>
+
+<!-- PROFILE -->
+<div id="profile-screen" class="screen">
+  <div class="profile-header">
+    <div class="profile-avatar-big" id="prof-avatar-big">?</div>
+    <div class="profile-name" id="prof-name">—</div>
+    <div class="profile-username" id="prof-username">—</div>
+    <div class="profile-about" id="prof-about"></div>
+  </div>
+  <div class="profile-body">
+    <div class="stats-row">
+      <div class="stat-item"><div class="stat-val" id="stat-added">0</div><div class="stat-label">Added</div></div>
+      <div class="stat-item"><div class="stat-val" id="stat-reviews">0</div><div class="stat-label">Reviews</div></div>
+      <div class="stat-item">
+        <div class="stat-val"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#008751" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg></div>
+        <div class="stat-label">Contributor</div>
+      </div>
+    </div>
+    <div class="profile-section-title">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#008751" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Restaurants You Added
+    </div>
+    <div class="profile-rest-list" id="my-restaurants"></div>
+    <button class="btn-logout" onclick="doLogout()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c0392b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Sign Out
+    </button>
+  </div>
+  <div class="bottom-nav">
+    <div class="nav-item" onclick="showTab('home')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Home
+    </div>
+    <div class="nav-item" onclick="showTab('add')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      Add
+    </div>
+    <div class="nav-item active" onclick="showTab('profile')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      Profile
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+  <span id="toast-msg"></span>
+</div>
+
+<script>
+// ── ICON HELPERS ─────────────────────────────────────────────
+function ic(d, w=16, col='currentColor') {
+  return `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0">${d}</svg>`;
+}
+const IC = {
+  pin:   '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+  nav:   '<polygon points="3 11 22 2 13 21 11 13 3 11"/>',
+  msg:   '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  send:  '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
+  map:   '<polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/>',
+  fork:  '<line x1="3" y1="2" x2="3" y2="22"/><path d="M7 2v4a4 4 0 0 1-4 4"/><line x1="7" y1="22" x2="7" y2="10"/><path d="M21 2v7a4 4 0 0 1-4 4v9"/>',
+  chev:  '<polyline points="9 18 15 12 9 6"/>',
+  store: '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+  nox:   '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="13.5" y1="8.5" x2="8.5" y2="13.5"/><line x1="8.5" y1="8.5" x2="13.5" y2="13.5"/>',
+};
+function svg(name, size=16, color='currentColor') { return ic(IC[name]||'', size, color); }
+
+function starSVG(filled, size=13) {
+  const c = filled ? '#f5a623' : '#ddd';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${filled?c:'none'}" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+}
+function renderStars(rating, size=13) {
+  const f = Math.round(rating);
+  return `<span class="stars-row">${[1,2,3,4,5].map(i=>starSVG(i<=f,size)).join('')}</span>`;
+}
+
+// ── STATE ────────────────────────────────────────────────────
+let currentUser = null;
+let allRestaurants = [];
+let selectedStars = 0;
+let newAvatarData = null;
+
+// ── INIT ─────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', async function() {
+  // Check if user already has a session
+  const session = await getSession();
+  setTimeout(function() {
+    if (session && session.user) {
+      const meta = session.user.user_metadata || {};
+      currentUser = {
+        name:      meta.name || session.user.email.split('@')[0],
+        username:  meta.username || '@user',
+        about:     meta.about || '',
+        avatarData: null,
+        initials:  (meta.name||'U').split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2),
+        id:        session.user.id
+      };
+      showScreen('home');
+      renderHome();
+    } else {
+      showScreen('login');
+    }
+  }, 1600);
+});
+
+// ── SCREEN NAV ───────────────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById(id);
+  el.classList.add('active');
+  el.scrollTop = 0;
+}
+
+function showTab(tab) {
+  const map = { home:'home', add:'add-screen', profile:'profile-screen' };
+  showScreen(map[tab]);
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (tab === 'home') renderHome();
+  if (tab === 'profile') renderProfile();
+}
+
+function goBack() { showTab('home'); }
+
+// ── AUTH ─────────────────────────────────────────────────────
+async function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pw    = document.getElementById('login-pw').value;
+  if (!email || !pw) { showToast('Fill in all fields'); return; }
+  const btn = document.getElementById('login-btn');
+  btn.disabled = true; btn.textContent = 'Signing in…';
+  try {
+    const user = await signIn(email, pw);
+    const meta = user.user_metadata || {};
+    currentUser = {
+      name:      meta.name || email.split('@')[0],
+      username:  meta.username || '@user',
+      about:     meta.about || '',
+      avatarData: null,
+      initials:  (meta.name||'U').split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2),
+      id:        user.id
+    };
+    showScreen('home');
+    renderHome();
+  } catch(e) {
+    showToast('Login failed: ' + e.message);
+  } finally {
+    btn.disabled = false; btn.innerHTML = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg> Sign In`;
+  }
+}
+
+async function doRegister() {
+  const name     = document.getElementById('reg-name').value.trim();
+  const username = document.getElementById('reg-username').value.trim();
+  const email    = document.getElementById('reg-email').value.trim();
+  const pw       = document.getElementById('reg-pw').value;
+  const about    = document.getElementById('reg-about').value.trim();
+  if (!name||!username||!email||!pw) { showToast('Please fill all required fields'); return; }
+  const btn = document.getElementById('register-btn');
+  btn.disabled = true; btn.textContent = 'Creating account…';
+  try {
+    const user = await signUp(name, username, email, pw, about);
+    const initials = name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+    currentUser = { name, username:username.startsWith('@')?username:'@'+username, email, about, avatarData:null, initials, id:user.id };
+    showScreen('home');
+    renderHome();
+  } catch(e) {
+    showToast('Registration failed: ' + e.message);
+  } finally {
+    btn.disabled = false; btn.innerHTML = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg> Create Account`;
+  }
+}
+
+async function doLogout() {
+  try { await signOut(); } catch(e) {}
+  currentUser = null;
+  allRestaurants = [];
+  showScreen('login');
+}
+
+function previewAvatar(input) {
+  const file = input.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => { newAvatarData=e.target.result; document.getElementById('reg-avatar-preview').innerHTML=`<img src="${e.target.result}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`; };
+  reader.readAsDataURL(file);
+}
+
+// ── HOME ─────────────────────────────────────────────────────
+async function renderHome() {
+  const u = currentUser;
+  document.getElementById('home-greeting-name').textContent = u ? u.name.split(' ')[0] : 'there';
+  const av = document.getElementById('home-avatar');
+  av.innerHTML = (u&&u.avatarData) ? `<img src="${u.avatarData}">` : (u ? u.initials||u.name[0] : '?');
+
+  const c = document.getElementById('restaurant-list');
+  c.innerHTML = `<div class="loading-state"><div class="spinner"></div>Loading restaurants…</div>`;
+
+  try {
+    allRestaurants = await fetchRestaurants();
+    renderList(allRestaurants);
+  } catch(e) {
+    c.innerHTML = `<div class="empty-state">${svg('nox',40,'#e0ebe4')}<p>Could not load restaurants.<br>Check your connection.</p></div>`;
+  }
+}
+
+function renderList(list) {
+  const sorted = [...list].sort((a,b) => a.price_rank - b.price_rank);
+  const c = document.getElementById('restaurant-list');
+  if (!sorted.length) {
+    c.innerHTML = `<div class="empty-state">${svg('nox',48,'#e0ebe4')}<p>No restaurants yet — be the first to add one!</p></div>`;
+    return;
+  }
+  c.innerHTML = sorted.map(r => {
+    const tags = Array.isArray(r.tags) ? r.tags : (r.tags||'').split(',').map(t=>t.trim()).filter(Boolean);
+    const rating = Number(r.rating)||0;
+    return `
+    <div class="rest-card" onclick="openDetail('${r.id}')">
+      <div class="rest-img-placeholder">
+        ${svg('fork',48,'#008751')}
+        <div class="price-badge">${r.price}</div>
+      </div>
+      <div class="rest-body">
+        <div class="rest-name">${r.name}</div>
+        <div class="rest-location">${svg('pin',13,'#008751')} ${r.location}</div>
+        <div class="rest-meta">
+          <div style="display:flex;align-items:center;gap:4px;">${renderStars(rating)}<span class="rating-count">${rating > 0 ? rating : 'New'} ${r.rating_count > 0 ? '('+r.rating_count+')' : ''}</span></div>
+          ${svg('chev',16,'#e0ebe4')}
+        </div>
+        <div class="rest-tags">${tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterRestaurants() {
+  const q = document.getElementById('search-input').value.toLowerCase();
+  const filtered = allRestaurants.filter(r => {
+    const tags = Array.isArray(r.tags) ? r.tags : [];
+    return r.name.toLowerCase().includes(q) || r.location.toLowerCase().includes(q) || tags.some(t=>t.toLowerCase().includes(q));
+  });
+  renderList(filtered);
+}
+
+function setFilter(type, el) {
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  let filtered = [...allRestaurants];
+  const labels = {all:'Cheapest near you',cheap:'Sorted by price',top:'Top rated',suya:'Suya & Grills',rice:'Rice & Local',snacks:'Snacks',drinks:'Drinks'};
+  document.getElementById('list-label').textContent = labels[type]||'';
+  if (type==='cheap') filtered.sort((a,b)=>a.price_rank-b.price_rank);
+  else if (type==='top') filtered.sort((a,b)=>b.rating-a.rating);
+  else if (type==='suya') filtered=filtered.filter(r=>(r.tags||[]).some(t=>/suya|grill/i.test(t)));
+  else if (type==='rice') filtered=filtered.filter(r=>(r.tags||[]).some(t=>/rice|buka|local/i.test(t)));
+  else if (type==='snacks') filtered=filtered.filter(r=>(r.tags||[]).some(t=>/snack|continental/i.test(t)));
+  else if (type==='drinks') filtered=filtered.filter(r=>(r.tags||[]).some(t=>/drink|cold/i.test(t)));
+  renderList(filtered);
+}
+
+// ── DETAIL ───────────────────────────────────────────────────
+async function openDetail(id) {
+  const r = allRestaurants.find(x=>x.id===id); if (!r) return;
+  selectedStars = 0;
+  const tags = Array.isArray(r.tags) ? r.tags : [];
+  const rating = Number(r.rating)||0;
+
+  // Show screen immediately with loading reviews
+  document.getElementById('detail-body').innerHTML = `
+    <div class="detail-name">${r.name}</div>
+    <div class="detail-location-row">${svg('pin',14,'#008751')} ${r.location}</div>
+    <div class="detail-meta-row">
+      <div class="meta-item"><div class="meta-label">Price</div><div class="meta-val green">${r.price}</div></div>
+      <div class="meta-item"><div class="meta-label">Rating</div><div class="meta-val">${rating > 0 ? rating : '—'}</div></div>
+      <div class="meta-item"><div class="meta-label">Reviews</div><div class="meta-val">${r.rating_count||0}</div></div>
+    </div>
+    <div class="rest-tags" style="margin-top:14px;">${tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+    <div class="section-title">${svg('nav',16,'#008751')} How to get there</div>
+    <div class="directions-card">
+      <div class="directions-text">${r.directions}</div>
+      ${r.maps_link?`<button class="maps-btn" onclick="window.open('${r.maps_link}','_blank')">${svg('map',15,'white')} Open in Google Maps</button>`:''}
+    </div>
+    <div class="section-title">${svg('msg',16,'#008751')} Reviews</div>
+    <div id="reviews-container"><div class="loading-state"><div class="spinner"></div></div></div>
+    <div class="rate-section">
+      <div class="rate-title">Rate this spot</div>
+      <div class="rate-subtitle">How was your chao?</div>
+      <div class="star-picker" id="star-picker">${[1,2,3,4,5].map(n=>`<div class="star-pick" id="sp${n}" onclick="pickStar(${n})">${starSVG(false,18)}</div>`).join('')}</div>
+      <textarea id="review-text-input" placeholder="Tell students what you think…"></textarea>
+      <button class="btn-submit" onclick="submitReview('${id}')">${svg('send',14,'white')} Submit Review</button>
+    </div>
+    <div style="height:20px;"></div>`;
+
+  showScreen('detail');
+
+  // Load reviews async
+  try {
+    const reviews = await fetchReviews(id);
+    const rc = document.getElementById('reviews-container');
+    if (!reviews.length) {
+      rc.innerHTML = `<div style="font-size:13px;color:var(--muted);padding:8px 0;">No reviews yet — be the first!</div>`;
+    } else {
+      rc.innerHTML = `<div class="reviews-list">${reviews.map(rev=>`
+        <div class="review-item">
+          <div class="review-avatar">${(rev.reviewer_name||'?')[0]}</div>
+          <div><div class="review-name">${rev.reviewer_name||'Student'}</div><div style="margin:3px 0;">${renderStars(rev.stars,12)}</div><div class="review-text">${rev.review_text}</div></div>
+        </div>`).join('')}</div>`;
+    }
+  } catch(e) {
+    document.getElementById('reviews-container').innerHTML = `<div style="font-size:13px;color:var(--muted);">Could not load reviews.</div>`;
+  }
+}
+
+function pickStar(n) {
+  selectedStars = n;
+  [1,2,3,4,5].forEach(i => {
+    const el = document.getElementById('sp'+i);
+    if (!el) return;
+    el.classList.toggle('on', i<=n);
+    el.innerHTML = starSVG(i<=n, 18);
+  });
+}
+
+async function submitReview(id) {
+  if (!selectedStars) { showToast('Pick a star rating first'); return; }
+  const text = document.getElementById('review-text-input')?.value.trim();
+  if (!text) { showToast('Write something about this spot'); return; }
+  const btn = document.querySelector('.btn-submit');
+  if (btn) { btn.disabled = true; btn.textContent = 'Submitting…'; }
+  try {
+    await addReview(id, selectedStars, text, currentUser?.name.split(' ')[0]||'Student');
+    allRestaurants = await fetchRestaurants();
+    showToast('Review submitted! Thanks');
+    setTimeout(()=>openDetail(id), 800);
+  } catch(e) {
+    showToast('Could not submit: ' + e.message);
+    if (btn) { btn.disabled = false; }
+  }
+}
+
+// ── ADD RESTAURANT ───────────────────────────────────────────
+function previewRestImg(input) {
+  const file = input.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => { document.getElementById('rest-img-preview').style.display='block'; document.getElementById('rest-img-prev-img').src=e.target.result; };
+  reader.readAsDataURL(file);
+}
+
+async function submitRestaurant() {
+  const name       = document.getElementById('add-name').value.trim();
+  const location   = document.getElementById('add-location').value.trim();
+  const price      = document.getElementById('add-price').value;
+  const tags       = document.getElementById('add-tags').value.trim();
+  const directions = document.getElementById('add-directions').value.trim();
+  const mapsLink   = document.getElementById('add-maps').value.trim();
+  if (!name||!location||!price||!directions) { showToast('Fill in all required fields'); return; }
+  const priceRank = price.includes('200')||price.includes('150')?0:price.includes('400–700')?1:price.includes('700')?2:3;
+  const btn = document.getElementById('add-btn');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    await addRestaurant({
+      name, location, price, priceRank,
+      tags: tags ? tags.split(',').map(t=>t.trim()) : ['Food'],
+      directions, mapsLink
+    });
+    ['add-name','add-location','add-tags','add-directions','add-maps'].forEach(i=>document.getElementById(i).value='');
+    document.getElementById('add-price').value='';
+    document.getElementById('rest-img-preview').style.display='none';
+    showToast('Restaurant added! Thank you');
+    setTimeout(()=>showTab('home'), 1000);
+  } catch(e) {
+    showToast('Could not save: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> Submit Restaurant`;
+  }
+}
+
+// ── PROFILE ──────────────────────────────────────────────────
+async function renderProfile() {
+  const u = currentUser; if (!u) return;
+  const av = document.getElementById('prof-avatar-big');
+  av.innerHTML = u.avatarData ? `<img src="${u.avatarData}">` : (u.initials||u.name[0]);
+  document.getElementById('prof-name').textContent = u.name;
+  document.getElementById('prof-username').textContent = u.username;
+  document.getElementById('prof-about').textContent = u.about||'';
+
+  const myRests = allRestaurants.filter(r => r.user_id === u.id);
+  document.getElementById('stat-added').textContent = myRests.length;
+  document.getElementById('stat-reviews').textContent = allRestaurants.reduce((sum,r)=>sum+(r.rating_count||0),0);
+
+  const el = document.getElementById('my-restaurants');
+  if (!myRests.length) {
+    el.innerHTML = `<div class="empty-state">${svg('store',36,'#e0ebe4')}<p>You haven't added any restaurants yet</p></div>`;
+  } else {
+    el.innerHTML = myRests.map(r=>`
+      <div class="profile-rest-item" onclick="openDetail('${r.id}')">
+        <div class="profile-rest-icon">${svg('fork',20,'#008751')}</div>
+        <div class="profile-rest-info">
+          <div class="profile-rest-name">${r.name}</div>
+          <div class="profile-rest-rating">${r.rating_count>0?`${starSVG(true,11)} ${r.rating} · ${r.rating_count} reviews`:'No reviews yet'}</div>
+        </div>
+        ${svg('chev',16,'#e0ebe4')}
+      </div>`).join('');
+  }
+}
+
+// ── TOAST ────────────────────────────────────────────────────
+function showToast(msg) {
+  document.getElementById('toast-msg').textContent = msg;
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2800);
+}
+</script>
+</body>
+</html>
